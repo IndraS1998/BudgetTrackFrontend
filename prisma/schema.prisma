@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Money is stored as whole XAF (Int). No computed values are stored.
+model Project {
+  id             Int        @id @default(autoincrement())
+  name           String
+  description    String     @default("")
+  budgetEstimate Int
+  workItems      WorkItem[]
+
+  @@map("project")
+}
+
+// Phase (level 1), Activity (level 2) and Action (level 3) in one table.
+model WorkItem {
+  id             Int        @id @default(autoincrement())
+  projectId      Int
+  project        Project    @relation(fields: [projectId], references: [id])
+  parentId       Int?
+  parent         WorkItem?  @relation("Tree", fields: [parentId], references: [id])
+  children       WorkItem[] @relation("Tree")
+  level          Int // 1 = Phase, 2 = Activity, 3 = Action
+  name           String
+  description    String     @default("")
+  budgetEstimate Int
+  type           String? // "acquisition" | "workmanship", only when level = 3
+  expenses       Expense[]
+
+  @@map("work_item")
+}
+
+model Expense {
+  id       Int      @id @default(autoincrement())
+  actionId Int
+  action   WorkItem @relation(fields: [actionId], references: [id])
+  amount   Int
+  date     DateTime
+  note     String?
+
+  @@map("expense")
+}
